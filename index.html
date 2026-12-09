@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ChrizzElabs: kleine Werkzeuge für Film und den digitalen Alltag.">
+  <title>ChrizzElabs – Software</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 1.05rem/1.6 system-ui, sans-serif;
+      background: #101721;
+      color: #eef4fa;
+    }
+    body { margin: 0; }
+    .wrap { max-width: 46rem; margin: auto; padding: 0 1.25rem; }
+    header { border-bottom: 1px solid #33475b; }
+    nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: 1rem 0; }
+    nav strong { margin-right: auto; }
+    a { color: #8ce2d3; text-underline-offset: .2em; }
+    a:focus-visible { outline: 2px solid #8ce2d3; outline-offset: 4px; }
+    h1 { font-size: clamp(2.5rem, 8vw, 4.5rem); line-height: 1.05; letter-spacing: -.05em; margin: 0; }
+    h2 { font-size: 1.5rem; line-height: 1.25; margin: 0 0 .75rem; }
+    p { margin: .65rem 0; }
+    .intro { padding: clamp(2.5rem, 8vw, 5rem) 0 2rem; }
+    .project { padding: clamp(1.25rem, 5vw, 2rem); background: #192635; border: 1px solid #33475b; border-radius: .75rem; }
+    .meta { color: #b6cadd; font-size: .9rem; }
+    .links { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.25rem; margin: 1.25rem 0 0; padding: 0; list-style: none; }
+    .download { display: inline-block; padding: .5rem .85rem; background: #8ce2d3; color: #102821; border-radius: .35rem; font-weight: 700; text-decoration: none; }
+    .support { padding: 2rem 0; }
+    footer { border-top: 1px solid #33475b; padding: 1.25rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Hauptnavigation">
+        <strong>ChrizzElabs</strong>
+        <a href="#software">Software</a>
+        <a href="#unterstuetzen">Unterstützen</a>
+        <a href="https://github.com/ChrizzElabs">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="intro">
+      <h1>Kleine Software.<br>Für echte Aufgaben.</h1>
+      <p>Ich entwickle Werkzeuge für den Filmschnitt und den digitalen Alltag.</p>
+    </section>
+    <section class="project" id="software" aria-labelledby="vlc-waveform">
+      <h2 id="vlc-waveform">VLC Waveform</h2>
+      <p class="meta">Windows · VLC 3 · Version 1.0.5 · Open Source (GPL-2.0)</p>
+      <p>Zeigt die Tonspur als Wellenform direkt in VLC. So findest du markante Stellen wie eine Filmklappe schneller.</p>
+      <ul class="links">
+        <li><a class="download" href="https://github.com/ChrizzElabs/vlc-waveform/releases/tag/v1.0.5">Download und Anleitung</a></li>
+        <li><a href="https://github.com/ChrizzElabs/vlc-waveform">Quellcode</a></li>
+        <li><a href="https://github.com/ChrizzElabs/vlc-waveform/issues">Fehler melden</a></li>
+      </ul>
+    </section>
+    <section class="support" id="unterstuetzen">
+      <h2>Freiwillig unterstützen</h2>
+      <p>VLC Waveform ist kostenlos. Wenn es dir hilft, freue ich mich über Feedback oder eine Empfehlung.</p>
+      <!-- Den Zahlungslink ergänzen, sobald das öffentliche Unterstützungsziel feststeht. -->
+    </section>
+  </main>
+  <footer>
+    <div class="wrap"><a href="https://github.com/ChrizzElabs">ChrizzElabs auf GitHub</a></div>
+  </footer>
+</body>
+</html>
