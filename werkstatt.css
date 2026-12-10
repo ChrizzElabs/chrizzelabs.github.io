@@ -44,6 +44,26 @@ a { color: var(--violet); text-underline-offset: .22em; }
 a:hover { color: #e8ddff; }
 a:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
 .topbar-links { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .9rem; }
+.language-switch {
+  display: inline-flex;
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: .55rem;
+  font-size: .9rem;
+}
+.language-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.8rem;
+  padding-inline: .5rem;
+  border-radius: .45rem;
+}
+.language-switch a[aria-current="page"] {
+  background: var(--violet);
+  color: var(--bar);
+  font-weight: 700;
+  text-decoration: none;
+}
 .support-link {
   border: 1px solid var(--violet);
   border-radius: 999px;
