@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Kostenlose Erweiterungen für OpenCode und VLC: Schnellanweisungen, Mikrofon, Projektbilder und VLC Waveform.">
+  <meta name="description" content="Software von ChrizzElabs. Projekte, Anleitungen und Downloads im Überblick.">
   <title>ChrizzElabs</title>
   <link rel="stylesheet" href="werkstatt.css">
   <link rel="alternate" hreflang="de" href="index.html">
   <link rel="alternate" hreflang="en" href="en/index.html">
   <script src="sprache.js" defer></script>
+  <script src="katalog.js" defer></script>
 </head>
 <body class="home">
   <header class="topbar">
@@ -24,26 +25,39 @@
       </div>
     </nav>
   </header>
-  <main class="wrap home-grid">
-    <section class="home-intro" aria-labelledby="name">
-      <h1 id="name">Software, die dir <span>Arbeit abnimmt.</span></h1>
-      <p>Kostenlose Erweiterungen für OpenCode und VLC.</p>
-    </section>
-    <section class="catalogue" id="kategorien" aria-labelledby="opencode">
-      <header class="catalogue-heading">
-        <h2 id="opencode">OpenCode</h2>
-        <a href="coding-ki/index.html">Coding &amp; KI <span aria-hidden="true">→</span></a>
-      </header>
-      <ul class="entries entries-cards">
+  <main class="wrap home-catalogue">
+    <h1 id="name">Software</h1>
+    <form class="catalogue-controls" role="search" aria-label="Software durchsuchen" hidden
+      data-free="Kostenlos" data-paid="Kostenpflichtig">
+      <div class="catalogue-categories" role="group" aria-label="Kategorie">
+        <button type="button" value="" aria-pressed="true">Alle</button>
+      </div>
+      <div class="catalogue-fields">
+        <input type="search" name="query" aria-label="Software suchen" placeholder="Software suchen">
+        <select name="platform" aria-label="System" hidden>
+          <option value="">Alle Systeme</option>
+        </select>
+        <select name="price" aria-label="Preis" hidden>
+          <option value="">Alle Preise</option>
+        </select>
+      </div>
+    </form>
+    <p class="catalogue-result" role="status" data-empty="Keine Treffer." data-one="1 Programm" data-many="{count} Programme"></p>
+    <section class="catalogue" id="kategorien" aria-labelledby="coding-title">
+      <h2 class="catalogue-heading" id="coding-title">
+        <a href="coding-ki/index.html"><span class="category-name">Coding &amp; KI</span> <span aria-hidden="true">→</span></a>
+      </h2>
+      <p class="catalogue-group" id="opencode">OpenCode</p>
+      <ul class="entries-cards" aria-labelledby="opencode">
         <li><a class="entry" href="coding-ki/schnellanweisungen.html" aria-labelledby="quick-title" aria-describedby="quick-copy">
           <svg class="app-icon icon-quick" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M13 3 6 13h5l-1 8 8-11h-6z"/>
           </svg>
           <div class="entry-copy">
-            <h3 id="quick-title">Schnellanweisungen</h3>
-            <p id="quick-copy">Häufige Anweisungen per Klick senden.</p>
+            <h3 id="quick-title">Schnell&shy;anweisungen</h3>
+            <p id="quick-copy">Textbausteine per Klick senden.</p>
+            <div class="entry-facts"><span data-price="free">Kostenlos</span><span class="entry-platforms">Windows</span></div>
           </div>
-          <div class="badges"><span class="badge badge-free">Kostenlos</span><span class="status">MIT</span></div>
           <span class="arrow" aria-hidden="true">→</span>
         </a></li>
         <li><a class="entry" href="coding-ki/mikrofon.html" aria-labelledby="mic-title" aria-describedby="mic-copy">
@@ -54,8 +68,8 @@
           <div class="entry-copy">
             <h3 id="mic-title">Mikrofon</h3>
             <p id="mic-copy">Chatnachrichten diktieren statt tippen.</p>
+            <div class="entry-facts"><span data-price="free">Kostenlos</span><span class="entry-platforms">Windows</span></div>
           </div>
-          <div class="badges"><span class="badge badge-free">Kostenlos</span><span class="status">MIT</span></div>
           <span class="arrow" aria-hidden="true">→</span>
         </a></li>
         <li><a class="entry" href="coding-ki/projektbilder.html" aria-labelledby="images-title" aria-describedby="images-copy">
@@ -66,28 +80,27 @@
           </svg>
           <div class="entry-copy">
             <h3 id="images-title">Projektbilder</h3>
-            <p id="images-copy">Projekte mit Bildern, Symbolen und Farben kennzeichnen.</p>
+            <p id="images-copy">Bilder, Symbole und Farben für Projekte.</p>
+            <div class="entry-facts"><span data-price="free">Kostenlos</span><span class="entry-platforms">Windows</span></div>
           </div>
-          <div class="badges"><span class="badge badge-free">Kostenlos</span><span class="status">MIT</span></div>
           <span class="arrow" aria-hidden="true">→</span>
         </a></li>
       </ul>
     </section>
-    <section class="catalogue" aria-labelledby="multimedia">
-      <header class="catalogue-heading">
-        <h2 id="multimedia">Multimedia</h2>
-        <a href="multimedia/index.html" aria-label="Kategorie Multimedia">Kategorie <span aria-hidden="true">→</span></a>
-      </header>
-      <ul class="entries entries-cards">
+    <section class="catalogue" id="multimedia" aria-labelledby="multimedia-title">
+      <h2 class="catalogue-heading" id="multimedia-title">
+        <a href="multimedia/index.html"><span class="category-name">Multimedia</span> <span aria-hidden="true">→</span></a>
+      </h2>
+      <ul class="entries-cards">
         <li><a class="entry" href="multimedia/vlc-waveform.html" aria-labelledby="vlc-title" aria-describedby="vlc-copy">
           <svg class="app-icon icon-waveform" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 11v2m3-5v8m3-10v12m3-8v4m3-11v18m3-13v8m3-5v2"/>
           </svg>
           <div class="entry-copy">
             <h3 id="vlc-title">VLC Waveform</h3>
-            <p id="vlc-copy">Tonspur in VLC sehen und per Klick darin springen.</p>
+            <p id="vlc-copy">Wellenform und Klappenmarken in VLC.</p>
+            <div class="entry-facts"><span data-price="free">Kostenlos</span><span class="entry-platforms">Windows</span></div>
           </div>
-          <div class="badges"><span class="badge badge-free">Kostenlos</span><span class="status">GPL-2.0</span></div>
           <span class="arrow" aria-hidden="true">→</span>
         </a></li>
       </ul>
