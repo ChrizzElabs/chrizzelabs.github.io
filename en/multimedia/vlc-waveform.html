@@ -15,7 +15,7 @@
       <a class="brand" href="../index.html"><span class="mark" aria-hidden="true"></span>ChrizzElabs</a>
       <div class="topbar-links">
         <a href="https://github.com/ChrizzElabs">GitHub</a>
-        <a class="support-link" href="../support.html">Support my work</a>
+        <a class="support-link" href="../support.html"><span aria-hidden="true">♡</span> Support</a>
         <div class="language-switch" role="group" aria-label="Language">
           <a href="../../multimedia/vlc-waveform.html" lang="de" hreflang="de">Deutsch</a>
           <a href="vlc-waveform.html" lang="en" hreflang="en" aria-current="page">English</a>
@@ -26,60 +26,54 @@
   <main class="wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Categories</a><span aria-hidden="true">/</span><a href="index.html">Multimedia</a><span aria-hidden="true">/</span><span aria-current="page">VLC Waveform</span></nav>
     <article class="project">
-      <header class="project-heading">
-        <div>
-          <h1>VLC Waveform</h1>
-          <div class="project-meta">
-            <div class="badges"><span class="badge badge-free">Free</span><span class="status">GPL-2.0</span></div>
-            <span class="status">Version 1.1.3</span>
-          </div>
-        </div>
-        <a class="support-link support-cta" href="../support.html"><span aria-hidden="true">♡</span>Support this project</a>
-      </header>
       <div class="project-overview">
-        <div>
-          <p>View the audio waveform of an audio or video file directly in VLC. Click the waveform to jump to a specific point. The plugin can mark brief sounds such as a clapperboard snap.</p>
+        <div class="project-intro">
+          <header class="project-heading">
+            <h1>VLC Waveform</h1>
+            <div class="project-meta">
+              <div class="badges"><span class="badge badge-free">Free</span><span class="status">GPL-2.0</span></div>
+              <span class="status">Version 1.1.3</span>
+            </div>
+          </header>
+          <p class="project-lead">See the audio waveform in VLC and click it to jump to the right spot.</p>
           <div class="links">
             <a class="platform" href="https://www.videolan.org/vlc/">
               <img src="../../bilder/vlc-kegel.png" width="250" height="210" alt="">
               For VLC media player 3
             </a>
           </div>
+          <section class="download-panel" aria-labelledby="download">
+            <h2 id="download">Download</h2>
+            <div class="links">
+              <a class="action" href="https://github.com/ChrizzElabs/vlc-waveform/releases/download/v1.1.3/VLC-Waveform-Setup-1.1.3-x64.exe">Windows (.exe)</a>
+              <a class="action action-alt" href="https://github.com/ChrizzElabs/vlc-waveform/releases/download/v1.1.3/VLC-Waveform-1.1.3-x64.zip">Portable (.zip)</a>
+            </div>
+            <p class="status">Windows 64-bit · Setup in English and German. No packages for macOS, Linux, Android or iOS.</p>
+          </section>
+        </div>
+        <figure class="project-preview" id="bilder">
+          <a href="../../bilder/vlc-waveform-kontur.webp">
+            <img src="../../bilder/vlc-waveform-kontur.webp" width="800" height="450" alt="Blue waveform in outline view with a clapperboard marker">
+          </a>
+          <figcaption>Outline view with a clapperboard marker.</figcaption>
+        </figure>
+        <div class="project-details">
+          <p class="status">The plugin can mark brief sounds such as a clapperboard snap.</p>
           <nav class="links" aria-label="Project links">
+            <a href="https://github.com/ChrizzElabs/vlc-waveform/releases/tag/v1.1.3">GitHub release</a>
             <a href="https://github.com/ChrizzElabs/vlc-waveform">Instructions &amp; source code</a>
             <a href="https://github.com/ChrizzElabs/vlc-waveform/issues/new">Feedback</a>
           </nav>
+          <a class="support-link support-cta" href="../support.html"><span aria-hidden="true">♡</span>Support this project</a>
         </div>
-        <section class="download-panel" aria-labelledby="download">
-          <h2 id="download">Download</h2>
-          <ul class="download-list">
-            <li>
-              <h3><a href="https://github.com/ChrizzElabs/vlc-waveform/releases/tag/v1.1.3">Windows</a> <span class="status">64-bit</span></h3>
-              <div class="links">
-                <a class="action" href="https://github.com/ChrizzElabs/vlc-waveform/releases/download/v1.1.3/VLC-Waveform-Setup-1.1.3-x64.exe">Installer (.exe)</a>
-                <a class="action action-alt" href="https://github.com/ChrizzElabs/vlc-waveform/releases/download/v1.1.3/VLC-Waveform-1.1.3-x64.zip">Portable (.zip)</a>
-              </div>
-            </li>
-          </ul>
-          <p class="status">Setup in English or German. No packages for macOS, Linux, Android or iOS.</p>
-        </section>
       </div>
-      <section class="gallery" aria-labelledby="bilder">
-        <h2 id="bilder">Screenshots</h2>
-        <div class="gallery-grid">
-          <figure>
-            <a href="../../bilder/vlc-waveform-kontur.webp">
-              <img src="../../bilder/vlc-waveform-kontur.webp" width="800" height="450" alt="Blue waveform in outline view with a clapperboard marker">
-            </a>
-            <figcaption>Outline view with a clapperboard marker</figcaption>
-          </figure>
-          <figure>
-            <a href="../../bilder/vlc-waveform-raster.webp">
-              <img src="../../bilder/vlc-waveform-raster.webp" width="800" height="450" alt="The same audio file in the red level-grid view">
-            </a>
-            <figcaption>Level-grid view</figcaption>
-          </figure>
-        </div>
+      <section class="gallery" aria-labelledby="pegelraster">
+        <h2 id="pegelraster">Level-grid view</h2>
+        <figure>
+          <a href="../../bilder/vlc-waveform-raster.webp">
+            <img src="../../bilder/vlc-waveform-raster.webp" width="800" height="450" alt="The same audio file in the red level-grid view" loading="lazy">
+          </a>
+        </figure>
       </section>
       <p class="credit">Independent extension. <a href="https://www.videolan.org/goodies.html">Original VLC cone artwork</a>: © 1996–2010 VideoLAN.</p>
     </article>
