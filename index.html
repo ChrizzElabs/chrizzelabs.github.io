@@ -24,12 +24,12 @@
       </div>
     </nav>
   </header>
-  <main class="wrap">
+  <main class="wrap home-grid">
     <section class="home-intro" aria-labelledby="name">
       <h1 id="name">Software, die dir <span>Arbeit abnimmt.</span></h1>
       <p>Kostenlose Erweiterungen für OpenCode und VLC.</p>
     </section>
-    <section class="catalogue" aria-labelledby="opencode">
+    <section class="catalogue" id="kategorien" aria-labelledby="opencode">
       <header class="catalogue-heading">
         <h2 id="opencode">OpenCode</h2>
         <a href="coding-ki/index.html">Coding &amp; KI <span aria-hidden="true">→</span></a>
@@ -76,17 +76,21 @@
     <section class="catalogue" aria-labelledby="multimedia">
       <header class="catalogue-heading">
         <h2 id="multimedia">Multimedia</h2>
-        <a href="multimedia/index.html">Zur Kategorie <span aria-hidden="true">→</span></a>
+        <a href="multimedia/index.html" aria-label="Kategorie Multimedia">Kategorie <span aria-hidden="true">→</span></a>
       </header>
-      <a class="feature" href="multimedia/vlc-waveform.html" aria-labelledby="vlc-title" aria-describedby="vlc-copy">
-        <div class="feature-copy">
-          <h3 id="vlc-title">VLC Waveform</h3>
-          <p id="vlc-copy">Sieh die Tonspur direkt in VLC und spring per Klick an die richtige Stelle.</p>
+      <ul class="entries entries-cards">
+        <li><a class="entry" href="multimedia/vlc-waveform.html" aria-labelledby="vlc-title" aria-describedby="vlc-copy">
+          <svg class="app-icon icon-waveform" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 11v2m3-5v8m3-10v12m3-8v4m3-11v18m3-13v8m3-5v2"/>
+          </svg>
+          <div class="entry-copy">
+            <h3 id="vlc-title">VLC Waveform</h3>
+            <p id="vlc-copy">Tonspur in VLC sehen und per Klick darin springen.</p>
+          </div>
           <div class="badges"><span class="badge badge-free">Kostenlos</span><span class="status">GPL-2.0</span></div>
-          <span class="feature-link" aria-hidden="true">Projekt ansehen →</span>
-        </div>
-        <img src="bilder/vlc-waveform-kontur.webp" width="800" height="450" alt="Blaue Wellenform in VLC mit Klappenmarkierung">
-      </a>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a></li>
+      </ul>
     </section>
   </main>
   <footer class="footer"><div class="wrap"><a href="impressum.html">Impressum &amp; Datenschutz</a></div></footer>
