@@ -206,6 +206,7 @@ h2 { font-size: 1.375rem; }
 .badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: .35rem;
 }
 .badge {
@@ -217,7 +218,6 @@ h2 { font-size: 1.375rem; }
   line-height: 1.3;
 }
 .badge-free { background: var(--violet); color: var(--bar); }
-.badge-open { background: var(--blue); color: var(--bar); }
 .badge-planned { background: #2a2850; border-color: #9281c8; color: #ddd2ff; }
 .project { max-width: 54rem; }
 .project-heading {
