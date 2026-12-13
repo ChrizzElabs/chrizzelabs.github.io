@@ -186,11 +186,18 @@ def run_desktop(item, plugins, root):
             info = api("/api/info")
             if (info["version"], info["pid"]) != (version, service.pid):
                 raise RuntimeError("The test did not reach the isolated OpenCode version")
-            statuses = {entry["id"]: entry for entry in api("/api/plugin")}
+            expected_ids = {PLUGINS[name][1] for name in plugins}
+            deadline = time.monotonic() + 20
+            while True:
+                statuses = {entry["id"]: entry for entry in api("/api/plugin")}
+                if expected_ids <= statuses.keys():
+                    break
+                if time.monotonic() >= deadline:
+                    missing = ", ".join(sorted(expected_ids - statuses.keys()))
+                    raise RuntimeError(f"Plugins missing from the isolated inventory: {missing}")
+                time.sleep(0.25)
             for name in plugins:
                 plugin_id = PLUGINS[name][1]
-                if plugin_id not in statuses:
-                    raise RuntimeError(f"{plugin_id} is missing from the isolated plugin inventory")
                 status = statuses[plugin_id]
                 if status["state"]["status"] != "active" or not status["features"]["gui"]:
                     raise RuntimeError(f"{name} did not register a GUI: {status['state']}")
