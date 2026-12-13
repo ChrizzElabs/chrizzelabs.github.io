@@ -53,21 +53,29 @@ async function check(ctx) {
     })()`);
     const insert = `${quick}[aria-label*="COMPAT-INSERT"]`;
     await wait(insert, "saved Insert only button");
-    await ui(`(async () => {
-      const composer = document.querySelector('[data-component="composer-editor"]');
-      composer.focus();
-      document.execCommand("insertText", false, "LEFT RIGHT");
-      const walker = document.createTreeWalker(composer, NodeFilter.SHOW_TEXT);
-      let text = walker.nextNode();
-      while (text && !text.data.includes("LEFT")) text = walker.nextNode();
-      if (!text) throw new Error("Could not place the cursor in the test draft");
-      const selection = window.getSelection();
-      selection.collapse(text, text.data.indexOf("LEFT") + 4);
-      await new Promise(resolve => requestAnimationFrame(resolve));
+    const composer = find('[data-component="composer-editor"]');
+    const draft = () => ui(`${composer}.textContent.replaceAll("\\u200b", "")`);
+    window.focus();
+    window.webContents.focus();
+    await ui(`${composer}.focus()`);
+    await window.webContents.insertText("LEFTRIGHT");
+    await until(async () => await draft() === "LEFTRIGHT", "seeded draft");
+    for (const keyCode of ["Home", "Right", "Right", "Right", "Right"]) {
+      window.webContents.sendInputEvent({ type: "keyDown", keyCode });
+      window.webContents.sendInputEvent({ type: "keyUp", keyCode });
+      await delay(65);
+    }
+    const { x, y } = await ui(`(() => {
+      const rect = ${find(insert)}.getBoundingClientRect();
+      return { x: Math.round(rect.left + rect.width / 2), y: Math.round(rect.top + rect.height / 2) };
     })()`);
-    await click(insert);
-    await until(() => ui(`${find('[data-component="composer-editor"]')}.textContent === "LEFTCOMPAT-INSERT RIGHT"`),
-      "Insert only text at the cursor with the original draft preserved");
+    window.webContents.sendInputEvent({ type: "mouseDown", x, y, button: "left", clickCount: 1 });
+    window.webContents.sendInputEvent({ type: "mouseUp", x, y, button: "left", clickCount: 1 });
+    try {
+      await until(async () => await draft() === "LEFTCOMPAT-INSERTRIGHT", "Insert only preserved the draft at the cursor");
+    } catch (error) {
+      throw new Error(`${error.message}; observed synthetic draft: ${JSON.stringify(await draft())}`);
+    }
     checks.push("Insert only preserved the draft and did not send");
   }
   await ui(`window.dispatchEvent(new Event("chrizzelabs-compatibility-open-project-images"))`);
