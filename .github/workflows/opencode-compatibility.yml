@@ -1,0 +1,65 @@
+name: OpenCode Desktop compatibility
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: opencode-desktop-compatibility
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      key: ${{ steps.plan.outputs.key }}
+      checked: ${{ steps.previous.outputs.cache-hit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: plan
+        run: python .github/opencode-compatibility/check.py plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - id: previous
+        uses: actions/cache/restore@v5
+        with:
+          path: .compat-result
+          key: ${{ steps.plan.outputs.key }}
+          enableCrossOsArchive: true
+      - if: steps.previous.outputs.cache-hit == 'true'
+        run: cat .compat-result >> "$GITHUB_STEP_SUMMARY"
+
+  desktop:
+    name: Windows x64 Desktop
+    needs: discover
+    if: needs.discover.outputs.checked != 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-2025
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Test release artifacts in stock Desktop
+        shell: pwsh
+        run: python .github/opencode-compatibility/check.py test
+        env:
+          COMPAT_PLAN: ${{ needs.discover.outputs.plan }}
+      - name: Publish test report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: compatibility-report
+          path: .compat-result
+          include-hidden-files: true
+      - name: Remember tested versions
+        if: github.event_name == 'schedule' && (success() || failure())
+        uses: actions/cache/save@v5
+        with:
+          path: .compat-result
+          key: ${{ needs.discover.outputs.key }}
+          enableCrossOsArchive: true
