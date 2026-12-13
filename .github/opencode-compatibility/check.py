@@ -161,8 +161,16 @@ def run_desktop(item, plugins, root):
         request = urllib.request.Request(url + route,
                                          data=json.dumps(payload).encode() if payload is not None else None,
                                          headers={"Authorization": auth, "Content-Type": "application/json"})
-        with opener.open(request, timeout=10) as response:
-            result = json.load(response)
+        deadline = time.monotonic() + 15
+        while True:
+            try:
+                with opener.open(request, timeout=10) as response:
+                    result = json.load(response)
+                break
+            except urllib.error.HTTPError as error:
+                if payload is not None or error.code != 503 or time.monotonic() >= deadline:
+                    raise RuntimeError(f"{route}: HTTP {error.code} {error.reason}") from error
+                time.sleep(0.25)
         return result.get("data", result) if isinstance(result, dict) else result
 
     with (root / "service.log").open("wb") as service_log, (root / "desktop.log").open("wb") as desktop_log:
