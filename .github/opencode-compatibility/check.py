@@ -6,9 +6,7 @@ import json
 import os
 from pathlib import Path
 import re
-import secrets
 import shutil
-import socket
 import subprocess
 import sys
 import tarfile
@@ -17,15 +15,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-import uuid
 from zipfile import ZipFile
 
 
 HERE = Path(__file__).resolve().parent
 PLUGINS = {
-    "opencode-shortcuts": "zip",
-    "opencode-project-images": "zip",
-    "opencode-desktop-diktat": "tgz",
+    "opencode-shortcuts": ("zip", "opencode-shortcuts"),
+    "opencode-project-images": ("zip", "opencode-project-images"),
+    "opencode-desktop-diktat": ("tgz", "opencode-voice"),
 }
 
 
@@ -57,7 +54,7 @@ def plan():
         item = asset(release(desktop_repo, selector), "opencode-desktop-win-x64.exe")
         desktops[item["version"]] = item
     plugins = {}
-    for name, extension in PLUGINS.items():
+    for name, (extension, _) in PLUGINS.items():
         info = release("ChrizzElabs/" + name, "latest")
         plugins[name] = asset(info, f"{name}-{info['tag_name'][1:]}.{extension}")
     content = json.dumps({"desktops": list(desktops.values()), "plugins": plugins}, separators=(",", ":"), sort_keys=True)
@@ -107,7 +104,7 @@ def seven_zip(*args):
         raise RuntimeError(cmd.stdout[-1600:].decode(errors="replace"))
 
 
-def windows_env(profile, password):
+def windows_env(profile):
     env = {k: v for k, v in os.environ.items() if k.upper() in {
         "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "SYSTEMDRIVE",
         "PROCESSOR_ARCHITECTURE", "NUMBER_OF_PROCESSORS", "OS", "SESSIONNAME", "PROGRAMDATA", "PATH",
@@ -124,8 +121,7 @@ def windows_env(profile, password):
                OPENCODE_CONFIG_DIR=str(profile / "config/opencode"),
                OPENCODE_DISABLE_MODELS_FETCH="1", OPENCODE_DISABLE_FREE_MODELS="1",
                OPENCODE_DISABLE_AUTOUPDATE="1", OPENCODE_CONFIG_PROJECT_DISABLE="1",
-               OPENCODE_DISABLE_CLAUDE_CODE="1", OPENCODE_DISABLE_FFF="1",
-               OPENCODE_CLIENT="desktop", OPENCODE_PASSWORD=password, OPENCODE_SERVER_PASSWORD=password)
+               OPENCODE_DISABLE_CLAUDE_CODE="1", OPENCODE_DISABLE_FFF="1", OPENCODE_CLIENT="desktop")
     return env
 
 
@@ -150,8 +146,7 @@ def run_desktop(item, plugins, root):
     }), encoding="utf-8")
     shutil.copyfile(HERE / "probe.cjs", probe / "probe.cjs")
     profile = root / "profile"
-    password = secrets.token_urlsafe(24)
-    env = windows_env(profile, password)
+    env = windows_env(profile)
     env.update(COMPAT_RESULT=str(root / "probe.json"), COMPAT_EXPECTED_VERSION=version)
     config = Path(env["OPENCODE_CONFIG_DIR"])
     config.mkdir(parents=True)
@@ -160,11 +155,6 @@ def run_desktop(item, plugins, root):
     }), encoding="utf-8")
     (profile / "desktop").mkdir()
     (profile / "desktop/opencode.settings").write_text('{"keepServiceRunning": false}', encoding="utf-8")
-    with socket.socket() as reservation:
-        reservation.bind(("127.0.0.1", 0))
-        port = reservation.getsockname()[1]
-    url = f"http://127.0.0.1:{port}"
-    auth = "Basic " + base64.b64encode(f"opencode:{password}".encode()).decode()
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def api(route, payload=None):
@@ -177,31 +167,38 @@ def run_desktop(item, plugins, root):
 
     with (root / "service.log").open("wb") as service_log, (root / "desktop.log").open("wb") as desktop_log:
         cli = app / "resources/opencode-cli.exe"
-        service = subprocess.Popen([cli, "serve", "--hostname", "127.0.0.1", "--port", str(port)],
+        service = subprocess.Popen([cli, "serve", "--service", "--hostname", "127.0.0.1", "--port", "0"],
                                    cwd=work, env=env, stdout=service_log, stderr=service_log)
         desktop = None
         try:
             registration = Path(env["XDG_STATE_HOME"]) / "opencode/service.json"
-            registration.parent.mkdir(parents=True, exist_ok=True)
-            registration.write_text(json.dumps({"id": str(uuid.uuid4()), "version": version,
-                                                "pid": service.pid, "url": url, "password": password}), encoding="utf-8")
-            for attempt in range(60):
-                try:
-                    info = api("/api/info")
-                    break
-                except OSError:
-                    if attempt == 59 or service.poll() is not None:
-                        raise
-                    time.sleep(0.25)
+            deadline = time.monotonic() + 25
+            while not registration.exists():
+                if time.monotonic() >= deadline or service.poll() is not None:
+                    raise RuntimeError("The isolated OpenCode service did not register")
+                time.sleep(0.15)
+            endpoint = json.loads(registration.read_text(encoding="utf-8-sig"))
+            url = endpoint["url"].rstrip("/")
+            address = urllib.parse.urlsplit(url)
+            if address.scheme != "http" or address.hostname != "127.0.0.1" or endpoint["pid"] != service.pid:
+                raise RuntimeError("Invalid isolated OpenCode service registration")
+            auth = "Basic " + base64.b64encode(f"opencode:{endpoint['password']}".encode()).decode()
+            info = api("/api/info")
             if (info["version"], info["pid"]) != (version, service.pid):
                 raise RuntimeError("The test did not reach the isolated OpenCode version")
             statuses = {entry["id"]: entry for entry in api("/api/plugin")}
             for name in plugins:
-                status = statuses[name]
+                plugin_id = PLUGINS[name][1]
+                if plugin_id not in statuses:
+                    raise RuntimeError(f"{plugin_id} is missing from the isolated plugin inventory")
+                status = statuses[plugin_id]
                 if status["state"]["status"] != "active" or not status["features"]["gui"]:
                     raise RuntimeError(f"{name} did not register a GUI: {status['state']}")
                 if Path(status["source"]["path"]).resolve() != plugins[name].resolve():
                     raise RuntimeError(f"{name} was loaded from the wrong package")
+                bundle = api("/api/plugin/gui?" + urllib.parse.urlencode({"id": plugin_id}))
+                if bundle["code"].encode() != (plugins[name] / "dist/gui-experimental.cjs").read_bytes():
+                    raise RuntimeError(f"{name} did not serve the verified GUI bundle")
             session = api("/api/session", {"title": "Compatibility test", "location": {"directory": str(work)}})
             desktop = subprocess.Popen([app / "OpenCode.exe", "--disable-background-networking", "--no-first-run",
                                         f"opencode://session/{session['id']}"],
