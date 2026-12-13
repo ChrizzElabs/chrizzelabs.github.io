@@ -148,6 +148,10 @@ def run_desktop(item, plugins, root):
     profile = root / "profile"
     env = windows_env(profile)
     env.update(COMPAT_RESULT=str(root / "probe.json"), COMPAT_EXPECTED_VERSION=version)
+    quick_version = json.loads((plugins["opencode-shortcuts"] / "package.json").read_bytes())["version"]
+    check_insert = tuple(map(int, quick_version.split("-", 1)[0].split("."))) >= (1, 2, 0)
+    if check_insert:
+        env["COMPAT_CHECK_INSERT"] = "1"
     config = Path(env["OPENCODE_CONFIG_DIR"])
     config.mkdir(parents=True)
     (config / "opencode.json").write_text(json.dumps({
@@ -224,6 +228,9 @@ def run_desktop(item, plugins, root):
                     result = json.loads(answer.read_bytes())
                     if not result["ok"]:
                         raise RuntimeError(result["error"])
+                    if check_insert and any(api(f"/api/session/{session['id']}/{route}")
+                                            for route in ("message", "inbox")):
+                        raise RuntimeError("Insert only created a message or queued a model turn")
                     return result["checks"]
                 if desktop.poll() is not None:
                     raise RuntimeError(f"OpenCode Desktop exited: {desktop.returncode}")
