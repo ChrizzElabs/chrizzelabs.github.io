@@ -149,7 +149,9 @@ def run_desktop(item, plugins, root):
     env = windows_env(profile)
     env.update(COMPAT_RESULT=str(root / "probe.json"), COMPAT_EXPECTED_VERSION=version)
     quick_version = json.loads((plugins["opencode-shortcuts"] / "package.json").read_bytes())["version"]
-    check_insert = tuple(map(int, quick_version.split("-", 1)[0].split("."))) >= (1, 2, 0)
+    quick_version_parts = tuple(map(int, quick_version.split("-", 1)[0].split(".")))
+    check_insert = quick_version_parts >= (1, 2, 0)
+    check_persistence = quick_version_parts >= (1, 2, 1)
     if check_insert:
         env["COMPAT_CHECK_INSERT"] = "1"
     config = Path(env["OPENCODE_CONFIG_DIR"])
@@ -158,7 +160,8 @@ def run_desktop(item, plugins, root):
         "update": "disable", "plugins": [path.as_uri() for path in (*plugins.values(), probe)],
     }), encoding="utf-8")
     (profile / "desktop").mkdir()
-    (profile / "desktop/opencode.settings").write_text('{"keepServiceRunning": false}', encoding="utf-8")
+    (profile / "desktop/opencode.settings").write_text(
+        json.dumps({"keepServiceRunning": check_persistence, "backgroundNoticeShown": True}), encoding="utf-8")
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
     def api(route, payload=None):
@@ -224,25 +227,35 @@ def run_desktop(item, plugins, root):
                 other = api("/api/session", {"title": "Compatibility test B", "location": {"directory": str(work)}})
                 sessions.append(other["id"])
                 env["COMPAT_TEST_SESSIONS"] = json.dumps(sessions)
-            desktop = subprocess.Popen([app / "OpenCode.exe", "--disable-background-networking", "--no-first-run",
-                                        f"opencode://session/{session['id']}"],
-                                       cwd=work, env=env, stdout=desktop_log, stderr=desktop_log)
-            answer = Path(env["COMPAT_RESULT"])
-            for _ in range(240):
-                if answer.exists():
-                    result = json.loads(answer.read_bytes())
-                    if not result["ok"]:
-                        raise RuntimeError(result["error"])
-                    if check_insert and any(api(f"/api/session/{sid}/{route}") for sid in sessions
-                                            for route in ("message", "inbox")):
-                        raise RuntimeError("Insert only created a message or queued a model turn")
-                    return result["checks"]
-                if desktop.poll() is not None:
-                    raise RuntimeError(f"OpenCode Desktop exited: {desktop.returncode}")
-                time.sleep(0.25)
-            renderer = list((profile / "desktop/logs").glob("*/renderer.log"))
-            detail = renderer[-1].read_text(encoding="utf-8", errors="replace")[-1400:] if renderer else ""
-            raise RuntimeError(f"No response from the stock desktop test window: {detail}")
+            def desktop_check(phase, report_name):
+                nonlocal desktop
+                answer = root / report_name
+                desktop_env = dict(env, COMPAT_RESULT=str(answer), COMPAT_PERSISTENCE=phase)
+                desktop = subprocess.Popen([app / "OpenCode.exe", "--disable-background-networking", "--no-first-run",
+                                             f"opencode://session/{session['id']}"],
+                                            cwd=work, env=desktop_env, stdout=desktop_log, stderr=desktop_log)
+                for _ in range(240):
+                    if answer.exists():
+                        result = json.loads(answer.read_bytes())
+                        if not result["ok"]:
+                            raise RuntimeError(result["error"])
+                        return result["checks"]
+                    if desktop.poll() is not None:
+                        raise RuntimeError(f"OpenCode Desktop exited: {desktop.returncode}")
+                    time.sleep(0.25)
+                renderer = list((profile / "desktop/logs").glob("*/renderer.log"))
+                detail = renderer[-1].read_text(encoding="utf-8", errors="replace")[-1400:] if renderer else ""
+                raise RuntimeError(f"No response from the stock desktop test window: {detail}")
+
+            checks = desktop_check("save" if check_persistence else "", "probe.json")
+            if check_persistence:
+                if desktop.wait(timeout=25) != 0:
+                    raise RuntimeError("Desktop did not close cleanly before the restart")
+                checks += desktop_check("restore", "restart.json")
+            if check_insert and any(api(f"/api/session/{sid}/{route}") for sid in sessions
+                                    for route in ("message", "inbox")):
+                raise RuntimeError("Insert only created a message or queued a model turn")
+            return checks
         finally:
             if desktop and desktop.poll() is None:
                 subprocess.run(["taskkill", "/PID", str(desktop.pid), "/T", "/F"], capture_output=True, timeout=15)

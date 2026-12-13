@@ -1,5 +1,5 @@
 const { Plugin } = require("@opencode/plugin/gui");
-const { BrowserWindow } = require("electron");
+const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -26,6 +26,14 @@ async function check(ctx) {
   const click = selector => ui(`${find(selector)}.click()`);
 
   await wait('[data-component="composer-editor"]', "routed chat composer");
+  const quick = 'button:is([aria-label^="Quick Instructions: Button "],[aria-label^="Schnellanweisungen: Button "])';
+  const savedInsert = `${quick}[aria-label*="COMPAT-INSERT"]`;
+  const savedSend = `${quick}[aria-label*="COMPAT-SEND"]`;
+  if (process.env.COMPAT_PERSISTENCE === "restore") {
+    await wait(savedInsert, "Insert only shortcut after a full Desktop restart");
+    await wait(savedSend, "Send immediately shortcut after a full Desktop restart");
+    return ["Both new shortcut modes survived a full Desktop restart"];
+  }
   const voice = "#opencode-voice-side-dock .voice-dock-settings-btn";
   await wait(voice, "Dictation settings button");
   await click(voice);
@@ -33,7 +41,6 @@ async function check(ctx) {
   await ui(`${find(".opencode-voice-clean-panel")}.closest('[role=dialog]')
     .querySelector('button[aria-label="Close"],button[aria-label="Schließen"]').click()`);
 
-  const quick = 'button:is([aria-label^="Quick Instructions: Button "],[aria-label^="Schnellanweisungen: Button "])';
   await wait(quick, "Quick Instructions buttons");
   const checks = ["Quick Instructions buttons rendered", "Dictation settings opened"];
   if (process.env.COMPAT_CHECK_INSERT === "1") {
@@ -44,20 +51,27 @@ async function check(ctx) {
       await wait(`${quick}[aria-label*="${id}"]`, `routed synthetic chat ${id}`);
     };
     const add = 'button:is([aria-label^="Quick Instructions: Add · "],[aria-label^="Schnellanweisungen: Hinzufügen · "])';
-    await click(add);
-    await wait(".oc-shortcuts-editor textarea", "new Quick Instruction editor");
-    await ui(`(() => {
-      const editor = document.querySelector(".oc-shortcuts-editor");
-      const input = editor.querySelector("textarea");
-      input.value = "COMPAT-INSERT";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-      const mode = editor.querySelector("select");
-      mode.value = "insert";
-      mode.dispatchEvent(new Event("change", { bubbles: true }));
-      const dialog = editor.closest("[role=dialog]");
-      [...dialog.querySelectorAll("button")].find(button => /^(Add|Hinzufügen)$/.test(button.textContent.trim())).click();
-    })()`);
-    const insert = `${quick}[aria-label*="COMPAT-INSERT"][aria-label*="${original}"]`;
+    const addShortcut = async (text, mode) => {
+      await click(add);
+      await wait(".oc-shortcuts-editor textarea", "new Quick Instruction editor");
+      await ui(`(() => {
+        const editor = document.querySelector(".oc-shortcuts-editor");
+        const input = editor.querySelector("textarea");
+        input.value = ${JSON.stringify(text)};
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        const mode = editor.querySelector("select");
+        mode.value = ${JSON.stringify(mode)};
+        mode.dispatchEvent(new Event("change", { bubbles: true }));
+        const dialog = editor.closest("[role=dialog]");
+        [...dialog.querySelectorAll("button")].find(button => /^(Add|Hinzufügen)$/.test(button.textContent.trim())).click();
+      })()`);
+    };
+    if (process.env.COMPAT_PERSISTENCE === "save") {
+      await addShortcut("COMPAT-SEND", "send");
+      await wait(savedSend, "saved Send immediately button");
+    }
+    await addShortcut("COMPAT-INSERT", "insert");
+    const insert = `${savedInsert}[aria-label*="${original}"]`;
     await wait(insert, "saved Insert only button");
     const composer = find('[data-component="composer-editor"]');
     const draft = () => ui(`${composer}.textContent.replaceAll("\\u200b", "")`);
@@ -122,7 +136,11 @@ module.exports.default = Plugin.define({
       fs.writeFileSync(`${result}.partial`, JSON.stringify(data));
       fs.renameSync(`${result}.partial`, result);
     };
-    void check(ctx).then(checks => write({ ok: true, checks }),
+    void check(ctx).then(async checks => {
+      if (process.env.COMPAT_PERSISTENCE === "save") await delay(1000);
+      write({ ok: true, checks });
+      if (process.env.COMPAT_PERSISTENCE === "save") app.quit();
+    },
       error => write({ ok: false, error: String(error) }));
   },
 });
