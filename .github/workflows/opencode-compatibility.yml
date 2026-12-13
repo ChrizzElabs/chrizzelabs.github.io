@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "23 5 * * *"
   workflow_dispatch:
+    inputs:
+      force:
+        description: Test again even if these exact versions were checked
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +42,7 @@ jobs:
   desktop:
     name: Windows x64 Desktop
     needs: discover
-    if: needs.discover.outputs.checked != 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.discover.outputs.checked != 'true' || inputs.force == true
     runs-on: windows-2025
     timeout-minutes: 18
     steps:
@@ -57,7 +62,7 @@ jobs:
           path: .compat-result
           include-hidden-files: true
       - name: Remember tested versions
-        if: github.event_name == 'schedule' && (success() || failure())
+        if: needs.discover.outputs.checked != 'true' && (success() || failure())
         uses: actions/cache/save@v5
         with:
           path: .compat-result
