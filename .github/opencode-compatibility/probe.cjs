@@ -37,6 +37,12 @@ async function check(ctx) {
   await wait(quick, "Quick Instructions buttons");
   const checks = ["Quick Instructions buttons rendered", "Dictation settings opened"];
   if (process.env.COMPAT_CHECK_INSERT === "1") {
+    const [original, other] = JSON.parse(process.env.COMPAT_TEST_SESSIONS);
+    const switchTo = async id => {
+      await ui(`window.dispatchEvent(new CustomEvent("chrizzelabs-compatibility-switch-chat",
+        { detail: ${JSON.stringify(id)} }))`);
+      await wait(`${quick}[aria-label*="${id}"]`, `routed synthetic chat ${id}`);
+    };
     const add = 'button:is([aria-label^="Quick Instructions: Add · "],[aria-label^="Schnellanweisungen: Hinzufügen · "])';
     await click(add);
     await wait(".oc-shortcuts-editor textarea", "new Quick Instruction editor");
@@ -51,15 +57,21 @@ async function check(ctx) {
       const dialog = editor.closest("[role=dialog]");
       [...dialog.querySelectorAll("button")].find(button => /^(Add|Hinzufügen)$/.test(button.textContent.trim())).click();
     })()`);
-    const insert = `${quick}[aria-label*="COMPAT-INSERT"]`;
+    const insert = `${quick}[aria-label*="COMPAT-INSERT"][aria-label*="${original}"]`;
     await wait(insert, "saved Insert only button");
     const composer = find('[data-component="composer-editor"]');
     const draft = () => ui(`${composer}.textContent.replaceAll("\\u200b", "")`);
     window.focus();
     window.webContents.focus();
-    await ui(`${composer}.focus()`);
-    await window.webContents.insertText("LEFTRIGHT");
-    await until(async () => await draft() === "LEFTRIGHT", "seeded draft");
+    const seed = async text => {
+      await ui(`${composer}.focus()`);
+      await window.webContents.insertText(text);
+      await until(async () => await draft() === text, "seeded draft");
+    };
+    await switchTo(other);
+    await seed("OTHERDRAFT");
+    await switchTo(original);
+    await seed("LEFTRIGHT");
     for (const keyCode of ["Home", "Right", "Right", "Right", "Right"]) {
       window.webContents.sendInputEvent({ type: "keyDown", keyCode });
       window.webContents.sendInputEvent({ type: "keyUp", keyCode });
@@ -71,12 +83,15 @@ async function check(ctx) {
     })()`);
     window.webContents.sendInputEvent({ type: "mouseDown", x, y, button: "left", clickCount: 1 });
     window.webContents.sendInputEvent({ type: "mouseUp", x, y, button: "left", clickCount: 1 });
+    await switchTo(other);
+    await until(async () => await draft() === "OTHERDRAFT", "unmodified draft in the other chat");
+    await switchTo(original);
     try {
       await until(async () => await draft() === "LEFTCOMPAT-INSERTRIGHT", "Insert only preserved the draft at the cursor");
     } catch (error) {
       throw new Error(`${error.message}; observed synthetic draft: ${JSON.stringify(await draft())}`);
     }
-    checks.push("Insert only preserved the draft and did not send");
+    checks.push("Insert only preserved both drafts through a chat switch and did not send");
   }
   await ui(`window.dispatchEvent(new Event("chrizzelabs-compatibility-open-project-images"))`);
   await wait("#pi-appearance-title", "Project Images editor");
@@ -86,10 +101,19 @@ async function check(ctx) {
 
 module.exports.default = Plugin.define({
   setup(ctx) {
-    const event = "chrizzelabs-compatibility-open-project-images";
+    const imageEvent = "chrizzelabs-compatibility-open-project-images";
+    const chatEvent = "chrizzelabs-compatibility-switch-chat";
     const open = () => ctx.commands.run("opencode-project-images.project-images-open");
-    window.addEventListener(event, open);
-    return () => window.removeEventListener(event, open);
+    const switchChat = event => {
+      const session = ctx.sessions.current();
+      if (session) ctx.tabs.open({ server: session.server.id, id: event.detail }, { focus: true });
+    };
+    window.addEventListener(imageEvent, open);
+    window.addEventListener(chatEvent, switchChat);
+    return () => {
+      window.removeEventListener(imageEvent, open);
+      window.removeEventListener(chatEvent, switchChat);
+    };
   },
   main(ctx) {
     const result = process.env.COMPAT_RESULT;

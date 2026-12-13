@@ -218,7 +218,12 @@ def run_desktop(item, plugins, root):
                 bundle = api("/api/plugin/gui?" + urllib.parse.urlencode({"id": plugin_id}))
                 if bundle["code"].encode() != (plugins[name] / "dist/gui-experimental.cjs").read_bytes():
                     raise RuntimeError(f"{name} did not serve the verified GUI bundle")
-            session = api("/api/session", {"title": "Compatibility test", "location": {"directory": str(work)}})
+            session = api("/api/session", {"title": "Compatibility test A", "location": {"directory": str(work)}})
+            sessions = [session["id"]]
+            if check_insert:
+                other = api("/api/session", {"title": "Compatibility test B", "location": {"directory": str(work)}})
+                sessions.append(other["id"])
+                env["COMPAT_TEST_SESSIONS"] = json.dumps(sessions)
             desktop = subprocess.Popen([app / "OpenCode.exe", "--disable-background-networking", "--no-first-run",
                                         f"opencode://session/{session['id']}"],
                                        cwd=work, env=env, stdout=desktop_log, stderr=desktop_log)
@@ -228,7 +233,7 @@ def run_desktop(item, plugins, root):
                     result = json.loads(answer.read_bytes())
                     if not result["ok"]:
                         raise RuntimeError(result["error"])
-                    if check_insert and any(api(f"/api/session/{session['id']}/{route}")
+                    if check_insert and any(api(f"/api/session/{sid}/{route}") for sid in sessions
                                             for route in ("message", "inbox")):
                         raise RuntimeError("Insert only created a message or queued a model turn")
                     return result["checks"]
